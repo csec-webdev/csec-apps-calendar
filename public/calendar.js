@@ -138,8 +138,11 @@ const CONFIG = {
 };
 
 // Calendar state
-let currentMonth = new Date().getMonth();
-let currentYear = new Date().getFullYear();
+const now = new Date();
+let currentMonth = TEAM_KEY === 'flames' ? CONFIG.startMonth : now.getMonth();
+let currentYear = TEAM_KEY === 'flames'
+    ? parseInt(CONFIG.seasonYear.slice(0, 4), 10)
+    : now.getFullYear();
 let scheduleData = null;
 let availableMonths = [];
 let customTicketLinks = {}; // Store custom ticket links
@@ -372,10 +375,14 @@ async function loadScheduleData() {
         
         const rawData = await response.json();
         
-        // Check if data is empty, if so fallback to API
+        // An empty published schedule is valid before the new season is released.
+        // Render the calendar shell instead of relying on the cross-origin API fallback.
         if (!rawData || Object.keys(rawData).length === 0) {
-            console.log('Data file is empty, fetching from API...');
-            await fetchAndProcessSchedule();
+            console.log('Published schedule is empty; displaying the season calendar');
+            scheduleData = {};
+            determineAvailableMonths();
+            await loadCustomTicketLinks();
+            await loadSponsorData();
             return;
         }
         
